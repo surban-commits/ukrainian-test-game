@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Навчальна гра</title>
+<style>
+body{font-family:Arial;margin:0;padding:20px;background:linear-gradient(135deg,#a8e6ff,#e6fbff)}
+h1{text-align:center}
+.card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.2);margin-bottom:20px}
+button{padding:10px;margin-top:10px;border:none;border-radius:8px;background:#0288d1;color:#fff;cursor:pointer}
+.hidden{display:none}
+#answers button,#finalAnswers button{display:block;width:100%;margin:5px 0}
+#ballBox{width:220px;height:220px;border:3px solid #0288d1;position:relative;border-radius:10px}
+#ball{width:40px;height:40px;background:red;border-radius:50%;position:absolute;bottom:0;left:90px;transition:0.3s}
+</style>
+</head>
+<body>
+<h1>Навчальна гра</h1>
+
+<div id="material" class="card"></div>
+<button id="startBtn">Почати тест</button>
+
+<div id="quiz" class="card hidden">
+<h3 id="progress"></h3>
+<h2 id="question"></h2>
+<div id="answers"></div>
+</div>
+
+<div id="final" class="card hidden">
+<h2>Фінальний тест</h2>
+<h2 id="finalQuestion"></h2>
+<div id="finalAnswers"></div>
+<div id="ballBox"><div id="ball"></div></div>
+</div>
+
+<div id="win" class="card hidden"><h2>🏆 Перемога</h2><button onclick="location.reload()">Заново</button></div>
+<div id="lose" class="card hidden"><h2>❌ Поразка</h2><button onclick="location.reload()">Заново</button></div>
+
+<script>
+function shuffle(arr){return arr.slice().sort(()=>Math.random()-0.5)}
+
+const materials=[
+`<h2>Матеріал 1 — Числівник як частина мови</h2>
+<p>Числівник — це самостійна частина мови, яка означає кількість або порядок предметів при лічбі. Він відповідає на питання «скільки?» або «котрий?».</p>
+<p>Кількісні числівники означають число предметів: один, два, десять, сто, тисяча. Вони можуть бути простими (два), складними (п’ятдесят) та складеними (двадцять три).</p>
+<p>Порядкові числівники означають порядок предметів: перший, другий, десятий, сотий. Вони змінюються за родами, числами та відмінками, як прикметники.</p>
+<p>Числівники широко використовуються у мовленні для точного передавання інформації. Вони можуть виступати різними членами речення.</p>
+<p>Важливо відрізняти числівники від інших частин мови: двійка (іменник), подвійний (прикметник), удвічі (прислівник), потроїти (дієслово).</p>
+<p>Числівники є важливою частиною граматики української мови і широко застосовуються у повсякденному житті.</p>
+<p>Вони допомагають описувати кількість предметів, їх порядок, а також використовуються у математиці, науці та побуті.</p>
+<p>Правильне вживання числівників є ознакою грамотного мовлення.</p>
+<p>Помилки у використанні числівників можуть призводити до непорозумінь.</p>
+<p>Тому важливо добре засвоїти цю тему та практикуватися у її використанні.</p>
+`,
+
+`<h2>Матеріал 2 — Узгодження числівників з іменниками</h2>
+<p>Узгодження числівників з іменниками — одна з найскладніших тем української мови.</p>
+<p>Числівник «один» узгоджується з іменником у роді, числі та відмінку: один учень, одна книга, одне вікно.</p>
+<p>Числівники два, три, чотири вимагають називного відмінка множини: два учні, три книги, чотири столи.</p>
+<p>Числівники від п’яти і більше вимагають родового відмінка множини: п’ять учнів, десять книг, сто сторінок.</p>
+<p>Є винятки: два ока, три громадянина.</p>
+<p>Дробові числівники вимагають родового відмінка однини: півтора року, дві третіх відрізка.</p>
+<p>Складені числівники узгоджуються з іменником за останнім словом: двадцять три учні.</p>
+<p>Неправильне узгодження є дуже поширеною помилкою у мовленні.</p>
+<p>Для уникнення помилок потрібно добре знати правила і постійно їх застосовувати.</p>
+<p>Правильне узгодження робить мовлення точним і зрозумілим.</p>
+`,
+
+`<h2>Матеріал 3 — Збірні числівники</h2>
+<p>Збірні числівники — це особлива група числівників: двоє, троє, четверо, п’ятеро.</p>
+<p>Вони означають групу предметів як єдине ціле.</p>
+<p>Вживаються з іменниками чоловічого роду: троє учнів, двоє братів.</p>
+<p>Також вживаються з назвами дитинчат: троє кошенят, четверо цуценят.</p>
+<p>Вживаються з іменниками середнього роду: четверо вікон.</p>
+<p>Можуть вживатися з множинними іменниками: двоє ножиць.</p>
+<p>Не вживаються з іменниками жіночого роду: не «троє дівчат», а «три дівчини».</p>
+<p>Збірні числівники мають обмежене вживання і власні правила.</p>
+<p>Їх потрібно добре запам’ятати, щоб не допускати помилок.</p>
+<p>Вони часто використовуються у розмовному мовленні.</p>
+`
+]
+
+const questions=[
+[
+{q:"Що означає числівник?",a:["кількість","ознаку","дію"],c:0},
+{q:"Питання?",a:["скільки?","де?","як?"],c:0},
+{q:"Перший це?",a:["порядковий","кількісний","збірний"],c:0},
+{q:"Кількісний?",a:["двадцять","двадцятий","двоє"],c:0},
+{q:"Простий?",a:["два","двадцять один","сто"],c:0},
+{q:"Порядковий означає?",a:["порядок","кількість","дію"],c:0},
+{q:"Частина мови?",a:["так","ні","інколи"],c:0},
+{q:"Приклад",a:["сім","сімка","сімейний"],c:0},
+{q:"Десятий це?",a:["порядковий","кількісний","збірний"],c:0},
+{q:"Скільки означає?",a:["кількість","місце","ознаку"],c:0}
+],
+[
+{q:"Після 5?",a:["родовий множини","називний","давальний"],c:0},
+{q:"Три...",a:["книги","книга","книг"],c:0},
+{q:"П'ять...",a:["сторінок","сторінки","сторінка"],c:0},
+{q:"Один узгоджується?",a:["так","ні","інколи"],c:0},
+{q:"Складені?",a:["останнім","першим","ніяк"],c:0},
+{q:"Два...",a:["учні","учня","учнів"],c:0},
+{q:"Десять...",a:["дерев","дерева","дерево"],c:0},
+{q:"Сім...",a:["зошитів","зошити","зошит"],c:0},
+{q:"Узгодження це?",a:["зв'язок","порядок","звук"],c:0},
+{q:"2-4?",a:["називний множини","родовий","давальний"],c:0}
+],
+[
+{q:"Двоє це?",a:["збірний","кількісний","порядковий"],c:0},
+{q:"З ким?",a:["чол. родом","жін. родом","усіма"],c:0},
+{q:"Троє...",a:["учнів","учениць","дівчат"],c:0},
+{q:"Двоє...",a:["ножиць","ножиці","ні"],c:0},
+{q:"Четверо?",a:["збірний","кількісний","порядковий"],c:0},
+{q:"Не можна?",a:["дівчат","учнів","хлопців"],c:0},
+{q:"Означає?",a:["групу","порядок","кількість"],c:0},
+{q:"П'ятеро...",a:["кошенят","кошеня","ні"],c:0},
+{q:"Не з...",a:["жін. родом","чол.","сер."],c:0},
+{q:"Приклад",a:["троє","три","третій"],c:0}
+]
+]
+
+let level=0,index=0,score=0,ball=40
+let mistakes=[[],[],[]]
+
+const material=document.getElementById("material")
+const startBtn=document.getElementById("startBtn")
+const quiz=document.getElementById("quiz")
+const question=document.getElementById("question")
+const answers=document.getElementById("answers")
+const progress=document.getElementById("progress")
+const final=document.getElementById("final")
+const finalQuestion=document.getElementById("finalQuestion")
+const finalAnswers=document.getElementById("finalAnswers")
+const ballEl=document.getElementById("ball")
+const win=document.getElementById("win")
+const lose=document.getElementById("lose")
+
+function showMaterial(){
+let parts=materials[level].split("<p>")
+let result=""
+
+parts.forEach((part,i)=>{
+if(i===0){result+=part;return}
+let text="<p>"+part
+
+if(mistakes[level] && mistakes[level].includes(i)){
+text=`<p style="background:#ffcccc">${part}`
+}
+
+result+=text
+})
+
+material.innerHTML=result
+}
+
+function startTest(){
+index=0;score=0
+material.classList.add("hidden")
+startBtn.classList.add("hidden")
+quiz.classList.remove("hidden")
+showQuestion()
+}
+
+function showQuestion(){
+let q=questions[level][index]
+progress.innerText=(index+1)+"/10"
+question.innerText=q.q
+answers.innerHTML=""
+let correct=q.a[q.c]
+shuffle(q.a).forEach(ans=>{
+let btn=document.createElement("button")
+btn.innerText=ans
+btn.onclick=()=>check(ans,correct)
+answers.appendChild(btn)
+})
+}
+
+function check(ans,correct){
+if(!mistakes[level]) mistakes[level]=[]
+
+if(ans===correct){score++}
+else{
+if(!mistakes[level].includes(index)){
+mistakes[level].push(index)
+}
+}
+
+index++
+
+if(index>=10){
+quiz.classList.add("hidden")
+
+if(score>=9){
+mistakes[level]=[]
+level++
+
+if(level<questions.length){
+material.classList.remove("hidden")
+startBtn.classList.remove("hidden")
+showMaterial()
+}else startFinal()
+
+}else{
+level=0
+material.classList.remove("hidden")
+startBtn.classList.remove("hidden")
+showMaterial()
+}
+
+}else showQuestion()
+}
+
+function startFinal(){final.classList.remove("hidden");nextFinal()}
+
+function nextFinal(){
+let all=questions.flat()
+let q=all[Math.floor(Math.random()*all.length)]
+finalQuestion.innerText=q.q
+finalAnswers.innerHTML=""
+let correct=q.a[q.c]
+shuffle(q.a).forEach(ans=>{
+let btn=document.createElement("button")
+btn.innerText=ans
+btn.onclick=()=>checkFinal(ans,correct)
+finalAnswers.appendChild(btn)
+})
+}
+
+function checkFinal(ans,correct){
+if(ans===correct) ball+=20
+else ball-=20
+ballEl.style.width=ball+"px"
+ballEl.style.height=ball+"px"
+if(ball<=0){final.classList.add("hidden");lose.classList.remove("hidden");return}
+if(ball>=220){final.classList.add("hidden");win.classList.remove("hidden");return}
+nextFinal()
+}
+
+startBtn.onclick=startTest
+showMaterial()
+</script>
+</body>
+</html>
